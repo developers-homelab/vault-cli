@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-test/
+vendor/
+*.tgz
+.DS_Store
+docker/vault-test/compose.override.yml

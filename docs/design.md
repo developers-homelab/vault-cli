@@ -4,8 +4,9 @@
 | --- | --- |
 | npm 套件 | `@developers-homelab/vault-cli` |
 | 執行檔 | `vault-cli` |
-| 文件狀態 | 草案 / v0.1.0 設計規格 |
-| 執行環境 | Node.js 20+（正式發布時應採仍受維護的 Node.js 版本） |
+| 文件狀態 | v0.1.0 實作規格 |
+| 執行環境 | Node.js 22+ LTS（Node.js 20 已於 2026-04-30 結束維護） |
+| 隨包官方 CLI | HashiCorp Vault CLI `2.2.2`（`postinstall` / `setup` 強制 SHA-256 校驗下載） |
 | 程式語言／模組系統 | TypeScript / ESM |
 | 命令列框架 | Commander.js（僅封裝工具指令） |
 | 授權條款 | MIT（限自行開發的封裝工具） |
@@ -32,23 +33,30 @@ HashiCorp Vault CLI 透過 `VAULT_ADDR` 或 `-address` 指定伺服器；登入�
 - 不分支修改或重新編譯 HashiCorp Vault。
 - 不重新實作 Vault REST API、OIDC、機密資料引擎、ACL 或伺服器管理功能。
 - 不包裝每個原廠子指令，也不自行轉換原廠輸出格式。
-- v0.1.0 不負責自動下載或更新 Vault 執行檔、不支援任意改寫連線端點的透傳。
+- v0.1.0 不支援任意改寫連線端點的透傳；隨包 Vault CLI 採用固定鎖定版本 `2.2.2` 並強制驗證官方 `SHA256SUMS`。
 - 不將權杖、OIDC 用戶端密鑰、密碼儲存於一般 JSON 設定檔。
 
 ## 2. 安裝與快速開始
 
-先安裝官方 Vault CLI，確認 `vault version` 可以執行。Windows 範例：
-
-```powershell
-choco install vault -y
-vault version
-```
-
-以下是本封裝工具發布後的預期操作，目前不是已發布套件的安裝保證。
+安裝 `@developers-homelab/vault-cli` 時，`postinstall` 會依據所在平台自動下載鎖定版本（`2.2.2`）的官方 HashiCorp Vault CLI，通過內建 `SHA256SUMS` 校驗後安裝至套件目錄下的 `vendor/bin/`（免手動預裝全域 `vault`）：
 
 ```powershell
 npm install -g @developers-homelab/vault-cli
+vault-cli version
+```
 
+若使用 `--ignore-scripts` 或離線／企業內部網路環境，可透過以下環境變數或內建指令完成安裝與重驗：
+
+- `VAULT_CLI_DOWNLOAD_MIRROR`：指定 HTTPS 鏡像基底網址（取代 `https://releases.hashicorp.com/vault`）。
+- `VAULT_CLI_VAULT_ARCHIVE`：指定本機官方 `.zip` 離線壓縮檔路徑（仍強制驗證 `SHA256SUMS`）。
+- `VAULT_CLI_SKIP_DOWNLOAD=1`：略過 `postinstall` 下載，稍後執行 `vault-cli setup` 補裝。
+- `vault-cli setup [--force] [--archive <path>]`：下載、重驗或從離線檔案修復隨包 Vault CLI。
+
+> **授權說明**：本封裝工具自有程式碼與 npm 套件採用 **MIT License**；隨包下載之官方 HashiCorp Vault CLI 執行檔依原廠授權 **IBM Business Source License 1.1（BSL 1.1）** 散佈，授權全文保留於套件內 `vendor/LICENSE-VAULT.txt`。
+
+操作範例：
+
+```powershell
 vault-cli config add mjm-staging --url https://vault.mjm-staging.developers-homelab.net
 vault-cli config use mjm-staging
 vault-cli login -method=oidc role=authentik
@@ -73,6 +81,7 @@ vault-cli mjm-production kv list secret/
 
 ```text
 vault-cli [wrapper-options] config <subcommand> [options]
+vault-cli [wrapper-options] setup [--force] [--archive <path>]
 vault-cli [wrapper-options] <instance> <vault-command> [arguments...]
 vault-cli [wrapper-options] <vault-command> [arguments...]
 vault-cli [wrapper-options] -- <vault-command> [arguments...]
@@ -88,16 +97,19 @@ vault-cli --help
 
 | 命令 | 功能 |
 | --- | --- |
-| `config add <instance> --url <url>` | 新增實例，重複名稱報錯 |
-| `config modify <instance> --url <url>` | 修改實例 URL |
-| `config m <instance> --url <url>` | `modify` 的簡寫 |
-| `config ls` | 列出別名、URL、命名空間、預設標記 |
-| `config rm <instance> [--force]` | 移除實例，預設要求確認 |
+| `config add <instance> --url <url> [login-options]` | 新增實例，重複名稱報錯；可選擇性記錄非機密預設登入參數 |
+| `config modify <instance> [options]` | 修改實例 URL、命名空間或預設登入參數 |
+| `config m <instance> [options]` | `modify` 的簡寫 |
+| `config list\|ls` | 列出別名、URL、命名空間、預設登入與預設標記 |
+| `config remove\|rm <instance> [--force]` | 移除實例，預設要求確認 |
 | `config use <instance>` | 設定持久化預設實例 |
 | `config current` | 顯示有效預設實例及其來源 |
-| `config lang <en\|zh-TW\|ja>` | 設定封裝工具語言 |
+| `config language\|lang <en\|zh-TW\|ja>` | 設定封裝工具語言 |
 
-建議額外支援 `config add/modify --namespace <namespace>`，以區隔 Vault Enterprise / HCP 命名空間；未設定時使用根命名空間。此為本設計新增規格，而非 Ollama CLI 原有功能。
+實例層級額外支援：
+
+- `--namespace <namespace>` / `--clear-namespace`：區隔 Vault Enterprise / HCP 命名空間；未設定時使用根命名空間。
+- `--method <method>`、`--auth-path <path>`、`--role <role>`、`--auth-param <key=value>`（可重複）與 `--clear-login`：將非機密之登入預設參數（例如 OIDC `method=oidc`、`role=authentik`）綁定至實例，讓 `vault-cli login` 自動套用預設參數並維持 Go `flag.FlagSet` 旗標順序；強制禁止儲存密碼、權杖、JWT、`secret_id` 等機密欄位。
 
 `config add` 不隱式更改預設實例；`config use` 才設定預設值。移除目前預設實例時清除預設值，不自動選擇其他實例。`config rm --force` 只略過確認，不略過安全檢查。非互動環境執行需確認的操作時，未指定 `--force` 即報錯。
 
@@ -138,7 +150,7 @@ Remove-Item Env:VAULT_CLI_INSTANCE
 ### 3.5 解析優先順序
 
 1. 解析指令前綴中的封裝工具選項（例如 `--lang`）。
-2. 辨識封裝工具保留命令（`config`、`version`、`help`、`--help`、`--version`）。
+2. 辨識封裝工具保留命令（`config`、`setup`、`version`、`help`、`--help`、`--version`）。
 3. 若第一個命令列參數為已註冊別名，使用該實例並移除此參數。
 4. 否則依序使用 `VAULT_CLI_INSTANCE`、`config.currentInstance`，保留原廠參數。
 5. 若顯式指定的環境變數不存在，或沒有可用預設值，報錯；不回退至 localhost。
@@ -156,11 +168,12 @@ Remove-Item Env:VAULT_CLI_INSTANCE
 | --- | --- |
 | `vault-cli config ls` | 封裝工具 |
 | `vault-cli config use mjm-staging` | 封裝工具 |
+| `vault-cli setup` | 封裝工具（下載／驗證隨包 Vault CLI） |
 | `vault-cli status` | 預設實例 → `vault status` |
 | `vault-cli mjm-production status` | 指定實例 → `vault status` |
 | `vault-cli mjm-staging --help` | 原廠 `vault --help` |
 | `vault-cli --help` | 封裝工具說明 |
-| `vault-cli version` | 封裝工具版本 |
+| `vault-cli version` | 封裝工具與隨包官方 Vault CLI 雙版本資訊 |
 | `vault-cli mjm-staging version` | 原廠 Vault 版本 |
 | `vault-cli -- version` | 預設實例 → 原廠 Vault 版本 |
 | `vault-cli unknown-host status` | 錯誤，不連線 |
@@ -228,7 +241,11 @@ flowchart TD
   "currentInstance": "mjm-staging",
   "instances": {
     "mjm-staging": {
-      "url": "https://vault.mjm-staging.developers-homelab.net"
+      "url": "https://vault.mjm-staging.developers-homelab.net",
+      "login": {
+        "method": "oidc",
+        "role": "authentik"
+      }
     },
     "mjm-production": {
       "url": "https://vault.example.com",
@@ -239,9 +256,17 @@ flowchart TD
 ```
 
 ```typescript
+interface InstanceLoginConfig {
+  method?: string;
+  path?: string;
+  role?: string;
+  params?: Record<string, string>;
+}
+
 interface InstanceConfig {
   url: string;
   namespace?: string;
+  login?: InstanceLoginConfig;
 }
 
 interface VaultCliConfig {
@@ -259,8 +284,8 @@ interface VaultCliConfig {
 - 預設要求 HTTPS；如需 HTTP 開發環境，應設計明確的本機開發主動啟用，未實作前拒絕 HTTP。
 - URL 正規化必須保留具語意的反向代理基礎路徑，統一主機名稱大小寫、預設連接埠及無意義尾斜線，不隨意改寫 path。
 - 命名空間正規化須與支援的 Vault 版本語意一致，不能任意合併不同安全範圍。
-- 不儲存登入方式、OIDC Role 等原廠參數於 v0.1.0 schema；使用者直接以原廠參數操作。
-- 不允許權杖、密碼或用戶端密鑰欄位。
+- 僅允許儲存非機密登入預設參數（`login.method`、`login.path`、`login.role`、`login.params`），提供 `vault-cli login` 自動合併並允許命令列即時覆寫（切換 `-method`、使用 `-` stdin token、`--help` 或 `--` 強制透傳時自動略過注入）。
+- 嚴格禁止權杖、密碼、JWT、`secret_id` 或任何機密欄位／字面值寫入設定檔。
 
 ### 5.3 持久化儲存
 
@@ -301,12 +326,11 @@ function executeVault(ctx: ExecutionContext): Promise<number> {
 
 ### 6.1 執行檔解析
 
-- Windows 查找原廠 `vault.exe`；Linux/macOS 查找 `vault`。
-- 從 PATH 或後續明確設定的可信執行檔路徑解析實際執行檔；拒絕解析到封裝工具自身，避免遞迴。
-- 不以 shell 執行 `.cmd` / `.bat` 作為原廠執行檔替代；不使用當前目錄的任意同名程式。
-- 支援 Chocolatey 安裝的 Vault（包含其啟動轉接程式行為的整合測試），也支援官方 ZIP/執行檔安裝。
-- 找不到執行檔時，顯示安裝提示並回傳非零結束代碼，不自行下載。
-- 封裝工具版本與原廠 Vault 版本獨立，分別由 `vault-cli version` 與 `vault-cli <instance> version` 查詢。
+- Windows 查找套件內隨包的 `vendor/bin/vault.exe`；Linux/macOS 查找 `vendor/bin/vault`（Windows ARM64 透過官方 `windows_amd64` 執行檔模擬執行）。
+- 支援明確設定的 `VAULT_CLI_VAULT_BIN` 絕對路徑覆寫（主要供整合測試與進階用途）；一律拒絕解析到 `.cmd` / `.bat` / `.ps1` 或封裝工具自身（經 `realpath` 確認），避免遞迴與 Shell 注入。
+- 不從當前目錄或不受控的系統 `PATH` 靜默回退執行未知同名程式。
+- 隨包執行檔尚未安裝時，顯示執行 `vault-cli setup` 的提示並回傳非零結束代碼。
+- npm 套件維持獨立 SemVer 版號（`0.1.0`）；`vault-cli version` 同時輸出封裝工具版號與隨包官方 Vault CLI 版號，而 `vault-cli <instance> version` 與 `vault-cli -- version` 維持原樣透傳給原廠 `vault version`。
 
 ### 6.2 輸入輸出與結束代碼
 
@@ -342,13 +366,13 @@ Vault CLI 的預設 OIDC 回呼可使用 `http://localhost:8250/oidc/callback`�
 
 所有錯誤寫 stderr，不輸出權杖，失敗回傳非零。不得在日誌中記錄 stdin 或 stdout 的權杖內容。
 
-封裝工具產生專用的 `vault.hcl`，透過子程序的 `VAULT_CONFIG_PATH` 指定，不修改使用者原有 `~/.vault`：
+封裝工具產生專用的 `~/.vault-cli/vault.hcl` 與平台相容啟動器，透過子程序的 `VAULT_CONFIG_PATH` 指定，不修改使用者原有 `~/.vault`：
 
 ```hcl
-token_helper = "/absolute/path/to/vault-cli-token-helper"
+token_helper = "/absolute/path/to/.vault-cli/token-helper"
 ```
 
-Windows 需使用正確 HCL 路徑跳脫及實際可執行的輔助程式路徑。Node.js npm 啟動轉接程式是否可被原廠 Vault 直接啟動不得先行假設；若不能直接執行，需提供平台相容的輔助程式啟動器（例如原生執行檔）。此為 v0.1.0 發布前的必要技術驗證，不可失敗後默默回退至 `~/.vault-token`。
+已針對官方 `vault` v2.2.2 實測確認：`vault.hcl` 的 `token_helper` 僅接受單一檔案絕對路徑（不支援夾帶命令列參數）。因此封裝工具會依平台原子建立受本人 ACL / `0700` 保護的啟動器（Windows 為 `~/.vault-cli/token-helper.cmd`、POSIX 為 `~/.vault-cli/token-helper`）直接指向 `process.execPath` 與隨包 `dist/auth/token-helper-bin.js`，確保 `vault` 子程序可直接安全啟動並讀取受控的 `VAULT_CLI_CREDENTIAL_SCOPE`，絕不回退至 `~/.vault-token`。
 
 ### 7.3 憑證識別鍵
 
@@ -380,7 +404,7 @@ interface CredentialStore {
 }
 ```
 
-第一版應先選擇並驗證仍受維護的安全儲存套件或啟動器，尤其是 Windows npm 全域安裝與 Linux 無圖形介面環境。憑證儲存後端不存在、被鎖定或失敗時明確報錯，不使用明文 JSON 或原廠共享權杖作為備援方式。
+v0.1.0 採用 `@napi-rs/keyring`（Rust `keyring-rs` 預編譯 N-API 原生綁定，無需 `node-gyp`）。Linux 預設強制鎖定 `{ linux: { store: 'secret-service' } }` 採失敗即拒絕策略（避免靜默退回重開機即失效的 `keyutils`；若無圖形介面之環境明確需要，須由 `VAULT_CLI_LINUX_KEYRING=keyutils` 主動啟用）；Windows 針對超過 1000 UTF-8 bytes 的長權杖實作透明分段儲存以避開 Windows Credential Manager 2560-byte 上限。憑證儲存後端不存在、被鎖定或失敗時明確報錯，不使用明文 JSON 或原廠共享權杖作為備援方式。
 
 ### 7.5 權杖生命週期
 
@@ -438,9 +462,16 @@ vault-cli mjm-staging secrets list -namespace=other
 
 ```text
 vault-cli/
+├── docker/
+│   └── vault-test/
+│       └── compose.yml          # 本機測試用雙 Vault 服務定義（搭配 Runestone override）
+├── scripts/
+│   └── postinstall.mjs          # 安裝期自動下載並校驗官方 Vault CLI
 ├── src/
 │   ├── index.ts
 │   ├── commands/
+│   │   ├── setup.ts
+│   │   ├── version.ts
 │   │   └── config/
 │   │       ├── add.ts
 │   │       ├── modify.ts
@@ -452,17 +483,29 @@ vault-cli/
 │   ├── core/
 │   │   ├── dispatcher.ts
 │   │   ├── instance-resolver.ts
+│   │   ├── flag-guard.ts
+│   │   ├── vault-commands.ts
 │   │   ├── execution-context.ts
 │   │   ├── executable-resolver.ts
 │   │   └── vault-executor.ts
 │   ├── config/
+│   │   ├── paths.ts
 │   │   ├── schema.ts
+│   │   ├── permissions.ts
+│   │   ├── lock.ts
 │   │   └── store.ts
+│   ├── vault-binary/
+│   │   ├── manifest.ts
+│   │   └── installer.ts
 │   ├── auth/
 │   │   ├── token-helper.ts
+│   │   ├── token-helper-bin.ts
+│   │   ├── vault-config-file.ts
 │   │   ├── credential-key.ts
 │   │   └── credential-store.ts
 │   └── i18n/
+│       ├── types.ts
+│       ├── index.ts
 │       ├── en.ts
 │       ├── zh-TW.ts
 │       └── ja.ts
@@ -474,33 +517,41 @@ vault-cli/
 │   └── design.md
 ├── package.json
 ├── tsconfig.json
+├── tsconfig.build.json
+├── tsconfig.test.json
 ├── README.md
 └── LICENSE
 ```
 
-`package.json` 設計示意（尚未加入經驗證的依賴與權杖輔助程式（Token Helper） 平台封裝）：
+`package.json` 設計規格：
 
 ```json
 {
   "name": "@developers-homelab/vault-cli",
   "version": "0.1.0",
-  "description": "Multi-instance wrapper for the official HashiCorp Vault CLI.",
+  "description": "Multi-instance wrapper for the official HashiCorp Vault CLI with isolated OS keyring token storage and bundled official binary management.",
   "type": "module",
   "bin": {
     "vault-cli": "./dist/index.js"
   },
-  "files": ["dist"],
-  "engines": { "node": ">=20" },
+  "files": ["dist", "scripts/postinstall.mjs", "README.md", "LICENSE"],
+  "engines": { "node": ">=22" },
   "scripts": {
-    "build": "tsc",
-    "test": "node --test",
+    "build": "tsc -p tsconfig.build.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "postinstall": "node ./scripts/postinstall.mjs",
+    "test:unit": "npm run build && npm run build:test && node --test dist-test/tests/unit",
+    "test:integration": "npm run build && npm run build:test && node --test dist-test/tests/integration",
+    "test:e2e": "npm run build && npm run build:test && node --test dist-test/tests/e2e",
+    "test": "npm run test:unit && npm run test:integration",
     "prepublishOnly": "npm run build && npm test"
   },
   "license": "MIT"
 }
 ```
 
-正式發布前需調整測試指令、依賴、各平台輔助程式產物與 npm `files` 清單，使編譯及封裝後的測試可實際執行。主入口使用 `#!/usr/bin/env node`。
+主入口與輔助程式入口使用 `#!/usr/bin/env node`。
 
 ## 10. 錯誤處理
 
@@ -601,13 +652,13 @@ CI 建議使用 Windows / Ubuntu / macOS 測試矩陣，測試 Node.js 支援版
 | `--` 歧義排除、命名空間設定、URL/旗標限制 | 本設計新增安全與相容性提案 |
 | 原廠指令透傳 | 已確認設計方向，安全敏感例外需驗證 |
 | 依安全範圍隔離的權杖輔助程式 | 第一版必要條件 |
-| 作業系統憑證函式庫／啟動程式 | 尚未選型與實機驗證 |
-| Vault CLI 最低／最高已測試版本 | 尚未決定 |
-| Vault 升級時的別名衝突偵測 | 待驗證官方 help / 指令探索可行性 |
-| Node.js 20 相容性與正式發布時的受支援執行環境 | 待發布前確認，避免以已停止維護的執行環境作為唯一測試目標 |
-| MIT | 建議封裝工具自有程式碼採 MIT；不代表原廠 Vault 授權改變 |
+| 作業系統憑證函式庫／啟動程式 | 已定案：`@napi-rs/keyring` + `~/.vault-cli/token-helper(.cmd)`（已於 Windows 對 Vault `2.2.2` 實測通過） |
+| 隨包官方 Vault CLI 管理與版本 | 已定案：`postinstall` + `vault-cli setup` 下載官方 Vault `2.2.2` 並強制驗證 `SHA256SUMS` |
+| Vault 升級時的別名衝突偵測 | 已實作基線指令表 + `<vault> --help` 動態快取探索雙層比對 |
+| Node.js 執行環境 | 已定案：Node.js `>=22`（CI 測試矩陣涵蓋 Node.js 22 / 24 / 26 LTS） |
+| 授權條款 | 封裝工具採 MIT；隨包下載之官方 Vault CLI 採原廠 IBM BSL 1.1（保留 `vendor/LICENSE-VAULT.txt`） |
 
-本文為設計規格，不代表程式已實作或發布。已依 Ollama CLI 1.0.0 公開 README 核對命令風格，尚未檢視該專案完整原始碼。權杖輔助程式通訊協定與 CLI 設定覆寫參考 HashiCorp 官方文件；實際 Vault 版本、Windows 啟動器、OS 憑證儲存模組與端點隔離均須完成測試後才可發布。
+本文件為與 v0.1.0 實作同步的技術規格。權杖輔助程式通訊協定、Windows `.cmd` 啟動器與 Runestone 本機雙實例 HTTPS 隔離測試皆以真實 HashiCorp Vault CLI `2.2.2` 驗證。
 
 ## 14. 參考資料
 
