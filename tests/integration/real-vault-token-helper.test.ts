@@ -13,10 +13,15 @@ const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(THIS_DIR, '..', '..', '..');
 const DIST_CLI = path.join(REPO_ROOT, 'dist', 'index.js');
 
-const RUNESTONE_VAULT_A = 'https://vault-cli-a.local.developers-homelab.net';
-const RUNESTONE_VAULT_B = 'https://vault-cli-b.local.developers-homelab.net';
-const RUNESTONE_TOKEN_A = process.env.VAULT_TEST_A_ROOT_TOKEN ?? 'vault-cli-test-root-token-a';
-const RUNESTONE_TOKEN_B = process.env.VAULT_TEST_B_ROOT_TOKEN ?? 'vault-cli-test-root-token-b';
+const RUNESTONE_DOMAIN = process.env.RUNESTONE_DOMAIN ?? 'local.developers-homelab.net';
+const RUNESTONE_VAULT_A =
+  process.env.VAULT_TEST_A_URL ?? `https://vault-server-a.${RUNESTONE_DOMAIN}`;
+const RUNESTONE_VAULT_B =
+  process.env.VAULT_TEST_B_URL ?? `https://vault-server-b.${RUNESTONE_DOMAIN}`;
+const RUNESTONE_TOKEN_A =
+  process.env.VAULT_TEST_A_ROOT_TOKEN ?? 'vault-server-test-root-token-a';
+const RUNESTONE_TOKEN_B =
+  process.env.VAULT_TEST_B_ROOT_TOKEN ?? 'vault-server-test-root-token-b';
 
 function findLocalVaultBinary(): string | undefined {
   const candidates: string[] = [];

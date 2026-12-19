@@ -1,0 +1,36 @@
+# Copy this file to compose.override.yml to expose both test Vault servers
+# over HTTPS through Runestone's shared Traefik gateway.
+#
+# Set RUNESTONE_DOMAIN if your Runestone installation uses a different host
+# domain suffix (check with `runestone status`).
+services:
+  vault-server-a:
+    networks:
+      - default
+      - runestone
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vault-server-a.entrypoints=websecure"
+      - "traefik.http.routers.vault-server-a.rule=Host(`vault-server-a.${RUNESTONE_DOMAIN:-local.developers-homelab.net}`)"
+      - "traefik.http.routers.vault-server-a.tls=true"
+      - "traefik.http.routers.vault-server-a.service=vault-server-a"
+      - "traefik.http.services.vault-server-a.loadbalancer.server.port=8200"
+      - "traefik.docker.network=runestone-network"
+
+  vault-server-b:
+    networks:
+      - default
+      - runestone
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.vault-server-b.entrypoints=websecure"
+      - "traefik.http.routers.vault-server-b.rule=Host(`vault-server-b.${RUNESTONE_DOMAIN:-local.developers-homelab.net}`)"
+      - "traefik.http.routers.vault-server-b.tls=true"
+      - "traefik.http.routers.vault-server-b.service=vault-server-b"
+      - "traefik.http.services.vault-server-b.loadbalancer.server.port=8200"
+      - "traefik.docker.network=runestone-network"
+
+networks:
+  runestone:
+    external: true
+    name: runestone-network

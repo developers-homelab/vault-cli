@@ -464,7 +464,8 @@ vault-cli mjm-staging secrets list -namespace=other
 vault-cli/
 ├── docker/
 │   └── vault-test/
-│       └── compose.yml          # 本機測試用雙 Vault 服務定義（搭配 Runestone override）
+│       ├── compose.yml                  # 本機測試用雙 Vault 服務定義（vault-server-a / vault-server-b）
+│       └── compose.override.example.yml # Runestone Traefik HTTPS 路由範本（複製為 compose.override.yml）
 ├── scripts/
 │   └── postinstall.mjs          # 安裝期自動下載並校驗官方 Vault CLI
 ├── src/

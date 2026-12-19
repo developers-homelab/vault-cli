@@ -89,13 +89,74 @@ vault-cli -- version    # Runs official "vault version" against active instance
 
 ## Local Testing with Runestone
 
-`docker/vault-test/compose.yml` defines two isolated `hashicorp/vault:2.2.2` dev servers (`vault-cli-a` and `vault-cli-b`) for testing HTTPS multi-instance token isolation locally via [Runestone](https://www.npmjs.com/package/@developers-homelab/runestone-cli):
+Basic build and unit tests work without Docker or Runestone (`npm install`, `npm run build`, `npm run test:unit`). `npm run test:integration` runs mock isolation tests anywhere, and automatically skips the live dual-HTTPS Vault test unless both local test servers are reachable.
+
+To run the full live dual-HTTPS multi-instance integration test locally, install [Runestone](https://www.npmjs.com/package/@developers-homelab/runestone-cli) (`@developers-homelab/runestone-cli`) and start the two isolated `hashicorp/vault:2.2.2` dev servers (`vault-server-a` and `vault-server-b`) defined in [docker/vault-test/compose.yml](./docker/vault-test/compose.yml).
+
+### 1. Install and Initialize Runestone
+
+Prerequisites: Docker with Docker Compose V2 and Node.js `>=22`.
 
 ```bash
-docker compose -f docker/vault-test/compose.yml up -d
+npm install -g @developers-homelab/runestone-cli
+runestone doctor         # Verify Docker / mkcert prerequisites
+runestone setup          # Interactive setup (domain suffix, CA certs, runestone-network)
+runestone certs install  # Install local root CA into OS trust store (if not completed during setup)
+runestone up             # Start shared Traefik & DNS containers
+runestone status         # Confirm Runestone is running and note your host domain suffix
 ```
 
-(When using Runestone Traefik routing, pair with a local gitignored `docker/vault-test/compose.override.yml` joining `runestone-network` for `vault-cli-a.local.developers-homelab.net` and `vault-cli-b.local.developers-homelab.net`.)
+If your Runestone setup uses a custom domain suffix instead of `local.developers-homelab.net`, make sure a wildcard certificate covers it (`runestone certs list` / `runestone certs create <base-domain>`) and set `RUNESTONE_DOMAIN=<your-domain>` in your shell before starting Compose and running tests.
+
+### 2. Start the Local Test Vault Servers
+
+Copy [docker/vault-test/compose.override.example.yml](./docker/vault-test/compose.override.example.yml) to `docker/vault-test/compose.override.yml` (gitignored), then start both servers with **both** `-f` flags:
+
+```bash
+# macOS / Linux / Git Bash
+cp docker/vault-test/compose.override.example.yml docker/vault-test/compose.override.yml
+docker compose -f docker/vault-test/compose.yml -f docker/vault-test/compose.override.yml up -d
+```
+
+```powershell
+# Windows PowerShell
+Copy-Item docker/vault-test/compose.override.example.yml docker/vault-test/compose.override.yml
+docker compose -f docker/vault-test/compose.yml -f docker/vault-test/compose.override.yml up -d
+```
+
+> **Note**: Passing only `-f docker/vault-test/compose.yml` does **not** automatically load `compose.override.yml`. Pass both `-f` flags explicitly, or run `docker compose up -d` from inside `docker/vault-test/`.
+
+Verify both HTTPS endpoints respond cleanly:
+
+```bash
+curl -fsS https://vault-server-a.local.developers-homelab.net/v1/sys/health
+curl -fsS https://vault-server-b.local.developers-homelab.net/v1/sys/health
+```
+
+*(On Windows `curl.exe`, add `--ssl-no-revoke` if Schannel reports revocation-check errors for local mkcert certificates.)*
+
+### 3. Run Integration & E2E Tests
+
+```bash
+npm run test:integration
+npm run test:e2e
+```
+
+Optional environment variables for overriding test endpoints or root tokens:
+
+| Variable | Default |
+| --- | --- |
+| `RUNESTONE_DOMAIN` | `local.developers-homelab.net` |
+| `VAULT_TEST_A_URL` | `https://vault-server-a.<RUNESTONE_DOMAIN>` |
+| `VAULT_TEST_B_URL` | `https://vault-server-b.<RUNESTONE_DOMAIN>` |
+| `VAULT_TEST_A_ROOT_TOKEN` | `vault-server-test-root-token-a` |
+| `VAULT_TEST_B_ROOT_TOKEN` | `vault-server-test-root-token-b` |
+
+### 4. Stop the Test Vault Servers
+
+```bash
+docker compose -f docker/vault-test/compose.yml -f docker/vault-test/compose.override.yml down
+```
 
 ## License
 
