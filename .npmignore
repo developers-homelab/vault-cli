@@ -1,0 +1,28 @@
+# Note: package.json "files" also enforces an explicit publish whitelist.
+# Keep these rules aligned so dev/test/local artifacts are never packed.
+
+# Source & TypeScript configs
+src/
+tsconfig.json
+tsconfig.build.json
+tsconfig.test.json
+
+# Tests & test build output
+tests/
+dist-test/
+scripts/run-tests.mjs
+
+# Local Vault binary cache & test containers
+vendor/
+docker/
+
+# Internal design docs (keep docs/README.en.md and docs/README.ja.md)
+docs/design.md
+
+# CI / Git / OS / Tarballs
+.github/
+.gitignore
+.npmignore
+.DS_Store
+*.tgz
+*.log
