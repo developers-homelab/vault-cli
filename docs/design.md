@@ -515,6 +515,8 @@ vault-cli/
 │   ├── integration/
 │   └── e2e/
 ├── docs/
+│   ├── README.en.md
+│   ├── README.ja.md
 │   └── design.md
 ├── package.json
 ├── tsconfig.json
@@ -536,7 +538,7 @@ vault-cli/
   "bin": {
     "vault-cli": "./dist/index.js"
   },
-  "files": ["dist", "scripts/postinstall.mjs", "README.md", "LICENSE"],
+  "files": ["dist", "scripts/postinstall.mjs", "README.md", "docs/README.en.md", "docs/README.ja.md", "LICENSE"],
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

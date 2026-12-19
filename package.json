@@ -17,6 +17,8 @@
     "dist",
     "scripts/postinstall.mjs",
     "README.md",
+    "docs/README.en.md",
+    "docs/README.ja.md",
     "LICENSE"
   ],
   "keywords": [
