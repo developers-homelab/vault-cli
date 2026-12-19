@@ -4,7 +4,7 @@
 | --- | --- |
 | npm 套件 | `@developers-homelab/vault-cli` |
 | 執行檔 | `vault-cli` |
-| 文件狀態 | v0.1.0 實作規格 |
+| 文件狀態 | v1.0.0 實作規格 |
 | 執行環境 | Node.js 22+ LTS（Node.js 20 已於 2026-04-30 結束維護） |
 | 隨包官方 CLI | HashiCorp Vault CLI `2.2.2`（`postinstall` / `setup` 強制 SHA-256 校驗下載） |
 | 程式語言／模組系統 | TypeScript / ESM |
@@ -33,7 +33,7 @@ HashiCorp Vault CLI 透過 `VAULT_ADDR` 或 `-address` 指定伺服器；登入�
 - 不分支修改或重新編譯 HashiCorp Vault。
 - 不重新實作 Vault REST API、OIDC、機密資料引擎、ACL 或伺服器管理功能。
 - 不包裝每個原廠子指令，也不自行轉換原廠輸出格式。
-- v0.1.0 不支援任意改寫連線端點的透傳；隨包 Vault CLI 採用固定鎖定版本 `2.2.2` 並強制驗證官方 `SHA256SUMS`。
+- v1.0.0 不支援任意改寫連線端點的透傳；隨包 Vault CLI 採用固定鎖定版本 `2.2.2` 並強制驗證官方 `SHA256SUMS`。
 - 不將權杖、OIDC 用戶端密鑰、密碼儲存於一般 JSON 設定檔。
 
 ## 2. 安裝與快速開始
@@ -330,7 +330,7 @@ function executeVault(ctx: ExecutionContext): Promise<number> {
 - 支援明確設定的 `VAULT_CLI_VAULT_BIN` 絕對路徑覆寫（主要供整合測試與進階用途）；一律拒絕解析到 `.cmd` / `.bat` / `.ps1` 或封裝工具自身（經 `realpath` 確認），避免遞迴與 Shell 注入。
 - 不從當前目錄或不受控的系統 `PATH` 靜默回退執行未知同名程式。
 - 隨包執行檔尚未安裝時，顯示執行 `vault-cli setup` 的提示並回傳非零結束代碼。
-- npm 套件維持獨立 SemVer 版號（`0.1.0`）；`vault-cli version` 同時輸出封裝工具版號與隨包官方 Vault CLI 版號，而 `vault-cli <instance> version` 與 `vault-cli -- version` 維持原樣透傳給原廠 `vault version`。
+- npm 套件維持獨立 SemVer 版號（`1.0.0`）；`vault-cli version` 同時輸出封裝工具版號與隨包官方 Vault CLI 版號，而 `vault-cli <instance> version` 與 `vault-cli -- version` 維持原樣透傳給原廠 `vault version`。
 
 ### 6.2 輸入輸出與結束代碼
 
@@ -384,7 +384,7 @@ credentialKey = SHA-256(JSON.stringify([url, namespace]))
 service = developers-homelab.vault-cli
 ```
 
-同 URL、同命名空間的多個別名在 v0.1.0 刻意共享權杖；不同 URL 或命名空間則不得共享。若未來需要同一 Vault 範圍的多個使用者登入，再增加憑證設定檔維度。
+同 URL、同命名空間的多個別名在 v1.0.0 刻意共享權杖；不同 URL 或命名空間則不得共享。若未來需要同一 Vault 範圍的多個使用者登入，再增加憑證設定檔維度。
 
 輔助程式由受控子程序環境取得該次執行的範圍資訊，不使用可被其他 shell 修改的全域目前預設實例作為唯一依據。使用 `VAULT_CLI_CREDENTIAL_SCOPE` 傳入已解析的安全範圍識別鍵，並驗證其格式；父程序必須覆寫外部同名變數。
 
@@ -404,7 +404,7 @@ interface CredentialStore {
 }
 ```
 
-v0.1.0 採用 `@napi-rs/keyring`（Rust `keyring-rs` 預編譯 N-API 原生綁定，無需 `node-gyp`）。Linux 預設強制鎖定 `{ linux: { store: 'secret-service' } }` 採失敗即拒絕策略（避免靜默退回重開機即失效的 `keyutils`；若無圖形介面之環境明確需要，須由 `VAULT_CLI_LINUX_KEYRING=keyutils` 主動啟用）；Windows 針對超過 1000 UTF-8 bytes 的長權杖實作透明分段儲存以避開 Windows Credential Manager 2560-byte 上限。憑證儲存後端不存在、被鎖定或失敗時明確報錯，不使用明文 JSON 或原廠共享權杖作為備援方式。
+v1.0.0 採用 `@napi-rs/keyring`（Rust `keyring-rs` 預編譯 N-API 原生綁定，無需 `node-gyp`）。Linux 預設強制鎖定 `{ linux: { store: 'secret-service' } }` 採失敗即拒絕策略（避免靜默退回重開機即失效的 `keyutils`；若無圖形介面之環境明確需要，須由 `VAULT_CLI_LINUX_KEYRING=keyutils` 主動啟用）；Windows 針對超過 1000 UTF-8 bytes 的長權杖實作透明分段儲存以避開 Windows Credential Manager 2560-byte 上限。憑證儲存後端不存在、被鎖定或失敗時明確報錯，不使用明文 JSON 或原廠共享權杖作為備援方式。
 
 ### 7.5 權杖生命週期
 
@@ -421,7 +421,7 @@ v0.1.0 採用 `@napi-rs/keyring`（Rust `keyring-rs` 預編譯 N-API 原生綁�
 
 所選實例的 URL 與命名空間為正常模式的唯一連線來源。每次執行建立獨立子程序環境變數，不修改父 Shell 或全域 OS 設定。
 
-| 設定項目 | v0.1.0 規則 |
+| 設定項目 | v1.0.0 規則 |
 | --- | --- |
 | `VAULT_ADDR` | 覆寫為所選實例 URL |
 | `VAULT_NAMESPACE` | 設為所選命名空間；root 時移除外部值 |
@@ -529,7 +529,8 @@ vault-cli/
 ```json
 {
   "name": "@developers-homelab/vault-cli",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "publishConfig": { "access": "public" },
   "description": "Multi-instance wrapper for the official HashiCorp Vault CLI with isolated OS keyring token storage and bundled official binary management.",
   "type": "module",
   "bin": {
@@ -622,14 +623,14 @@ CI 建議使用 Windows / Ubuntu / macOS 測試矩陣，測試 Node.js 支援版
 - 實作執行檔解析、參數及輸入輸出透傳。
 - 使用模擬執行檔進行測試；尚未完成隔離前不得宣稱可安全進行多實例登入。
 
-### 里程碑二 — 安全與身分驗證（v0.1.0 發布前必要條件）
+### 里程碑二 — 安全與身分驗證（v1.0.0 發布前必要條件）
 
 - 驗證 `VAULT_CONFIG_PATH` 與權杖輔助程式（Token Helper） 在支援 Vault 版本的行為。
 - 選定安全憑證後端及 Windows 啟動器，完成平台封裝。
 - 實作權杖隔離、環境與端點覆寫檢查。
 - 通過雙實例、OIDC、非互動與取消流程測試。
 
-### 里程碑三 — v0.1.0 正式發布
+### 里程碑三 — v1.0.0 正式發布
 
 - 完成國際化、README、操作範例與支援矩陣。
 - 執行 CI、npm pack 基本功能驗證，確認符合全部發布門檻。
@@ -659,7 +660,7 @@ CI 建議使用 Windows / Ubuntu / macOS 測試矩陣，測試 Node.js 支援版
 | Node.js 執行環境 | 已定案：Node.js `>=22`（CI 測試矩陣涵蓋 Node.js 22 / 24 / 26 LTS） |
 | 授權條款 | 封裝工具採 MIT；隨包下載之官方 Vault CLI 採原廠 IBM BSL 1.1（保留 `vendor/LICENSE-VAULT.txt`） |
 
-本文件為與 v0.1.0 實作同步的技術規格。權杖輔助程式通訊協定、Windows `.cmd` 啟動器與 Runestone 本機雙實例 HTTPS 隔離測試皆以真實 HashiCorp Vault CLI `2.2.2` 驗證。
+本文件為與 v1.0.0 實作同步的技術規格。權杖輔助程式通訊協定、Windows `.cmd` 啟動器與 Runestone 本機雙實例 HTTPS 隔離測試皆以真實 HashiCorp Vault CLI `2.2.2` 驗證。
 
 ## 14. 參考資料
 

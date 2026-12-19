@@ -118,7 +118,7 @@ export const zhTW: MessageCatalog = {
   errConfigCorrupted: '設定檔 "{path}" JSON 已損毀。為避免資料遺失，不會自動覆蓋，請手動修正或移除。',
   errConfigUnsupportedVersion: '設定檔 "{path}" 使用不支援的版本 {version}，已拒絕覆寫。',
   errConfigInvalid: '設定檔 "{path}" 格式不合法：{reason}',
-  errBlockedVaultCommand: 'Vault 指令 "{command}" 於 v0.1.0 受安全策略禁止（不支援本機常駐／代理或遷移指令）。',
+  errBlockedVaultCommand: 'Vault 指令 "{command}" 受安全策略禁止（不支援本機常駐／代理或遷移指令）。',
   errForbiddenFlag: '基於憑證安全邊界限制，已拒絕旗標 "{flag}"（不得在透傳時覆寫伺服器位址、命名空間、TLS 或重導向）。請改以 "vault-cli config" 管理實例。',
   errForbiddenHeader: '基於安全邊界限制，已拒絕自訂 HTTP 標頭 "{header}"。',
   errAmbiguousFlag: '在安全敏感參數之前出現歧義旗標組合 "{flag}"。請改用 "--flag=value" 格式或以 "--" 明確區隔位置參數。',

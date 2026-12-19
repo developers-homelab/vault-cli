@@ -118,7 +118,7 @@ export const en: MessageCatalog = {
   errConfigCorrupted: 'Configuration file at "{path}" is corrupted JSON. Fix or remove it manually; it was not overwritten.',
   errConfigUnsupportedVersion: 'Configuration file at "{path}" uses unsupported schema version {version}.',
   errConfigInvalid: 'Configuration file at "{path}" is invalid: {reason}',
-  errBlockedVaultCommand: 'Vault command "{command}" is blocked in v0.1.0 because local daemon/agent/proxy/migration flows violate isolated client boundaries.',
+  errBlockedVaultCommand: 'Vault command "{command}" is blocked because local daemon/agent/proxy/migration flows violate isolated client boundaries.',
   errForbiddenFlag: 'Vault flag "{flag}" is blocked because it can override the instance URL, namespace, TLS, or redirect boundary. Configure an instance with "vault-cli config" instead.',
   errForbiddenHeader: 'Custom HTTP header "{header}" is blocked by the wrapper security boundary.',
   errAmbiguousFlag: 'Ambiguous flag combination near "{flag}" before a security-sensitive argument. Use "--flag=value" or separate positional args with "--".',

@@ -10,9 +10,9 @@ export async function readWrapperPackageVersion(): Promise<string> {
     const pkgPath = path.join(resolvePackageRoot(), 'package.json');
     const raw = await fs.readFile(pkgPath, 'utf8');
     const parsed = JSON.parse(raw) as { version?: unknown };
-    return typeof parsed.version === 'string' ? parsed.version : '0.1.0';
+    return typeof parsed.version === 'string' ? parsed.version : 'unknown';
   } catch {
-    return '0.1.0';
+    return 'unknown';
   }
 }
 

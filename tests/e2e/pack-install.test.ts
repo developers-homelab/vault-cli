@@ -44,6 +44,12 @@ function getNpmInvocation(npmArgs: string[]): { cmd: string; args: string[] } {
 }
 
 test('npm pack produces clean tarball and clean install executes --help, version, setup, config, and bundled Vault', async () => {
+  const pkgJson = JSON.parse(
+    await fs.readFile(path.join(REPO_ROOT, 'package.json'), 'utf8'),
+  ) as { version: string };
+  const escapedVersion = pkgJson.version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const wrapperVersionPattern = new RegExp(`vault-cli ${escapedVersion}`);
+
   const tempRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'vault-cli-e2e-'));
   const packDir = path.join(tempRoot, 'pack');
   const prefixDir = path.join(tempRoot, 'prefix');
@@ -129,7 +135,7 @@ test('npm pack produces clean tarball and clean install executes --help, version
       env: isolatedEnv,
     });
     assert.equal(versionRes.code, 0, versionRes.stderr);
-    assert.match(versionRes.stdout, /vault-cli 0\.1\.0/);
+    assert.match(versionRes.stdout, wrapperVersionPattern);
     assert.match(versionRes.stdout, new RegExp(`Vault v${PINNED_VAULT_VERSION}`));
 
     // 5. Verify config CRUD + passthrough "vault-cli -- version" via bundled Vault binary!
@@ -159,7 +165,7 @@ test('npm pack produces clean tarball and clean install executes --help, version
     assert.equal(officialVaultVer.code, 0, officialVaultVer.stderr);
     assert.match(officialVaultVer.stdout, new RegExp(`Vault v${PINNED_VAULT_VERSION}`));
     // Confirm passthrough stdout has NO wrapper banner!
-    assert.equal(officialVaultVer.stdout.includes('vault-cli 0.1.0'), false);
+    assert.equal(officialVaultVer.stdout.includes(`vault-cli ${pkgJson.version}`), false);
 
     assert.equal(
       (
@@ -181,12 +187,12 @@ test('npm pack produces clean tarball and clean install executes --help, version
         { env: isolatedEnv },
       );
       assert.equal(shimRes.code, 0, shimRes.stderr);
-      assert.match(shimRes.stdout, /vault-cli 0\.1\.0/);
+      assert.match(shimRes.stdout, wrapperVersionPattern);
     } else {
       const binShim = path.join(prefixDir, 'bin', 'vault-cli');
       const shimRes = await runCommand(binShim, ['version'], { env: isolatedEnv });
       assert.equal(shimRes.code, 0, shimRes.stderr);
-      assert.match(shimRes.stdout, /vault-cli 0\.1\.0/);
+      assert.match(shimRes.stdout, wrapperVersionPattern);
     }
 
     // Confirm original ~/.vault and ~/.vault-token were never created in homeDir.

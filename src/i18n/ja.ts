@@ -118,7 +118,7 @@ export const ja: MessageCatalog = {
   errConfigCorrupted: '設定ファイル "{path}" の JSON が破損しています。自動上書きは行いません。手動で修復または削除してください。',
   errConfigUnsupportedVersion: '設定ファイル "{path}" のバージョン {version} は未対応です。',
   errConfigInvalid: '設定ファイル "{path}" が不正です: {reason}',
-  errBlockedVaultCommand: 'Vault コマンド "{command}" はローカル常駐・プロキシ・移行操作のため v0.1.0 のセキュリティ境界により禁止されています。',
+  errBlockedVaultCommand: 'Vault コマンド "{command}" はローカル常駐・プロキシ・移行操作のため、セキュリティ境界により禁止されています。',
   errForbiddenFlag: 'フラグ "{flag}" は接続先・ネームスペース・TLS・リダイレクト設定を上書きできるため禁止されています。"vault-cli config" を使用してください。',
   errForbiddenHeader: 'カスタム HTTP ヘッダー "{header}" はセキュリティ境界により拒否されました。',
   errAmbiguousFlag: 'セキュリティ上重要な引数の前に曖昧なフラグ "{flag}" があります。"--flag=value" 形式または "--" を使用してください。',
